@@ -1,14 +1,13 @@
 #!/bin/sh
 set -e
 
-# Create any missing tables (safe to re-run; skips ones that already exist)
 php artisan migrate --force
-
 php artisan config:cache
 
-# 5-minute invoice sync, running in the background and logging to Render's logs
-php artisan schedule:work &
+# Apache runs as www-data, so it must own the folders Laravel writes to
+chown -R www-data:www-data storage bootstrap/cache
 
-# Web server (Render provides $PORT)
-export PHP_CLI_SERVER_WORKERS=4
-exec php artisan serve --host=0.0.0.0 --port="${PORT:-10000}"
+# 5-minute invoice sync, run as www-data so log files stay writable
+su -s /bin/sh www-data -c "php artisan schedule:work" &
+
+exec apache2-foreground

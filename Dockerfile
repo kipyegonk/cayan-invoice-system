@@ -14,6 +14,7 @@ RUN sed -ri 's/Listen 80/Listen ${PORT}/' /etc/apache2/ports.conf \
     && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
     && printf '<VirtualHost *:${PORT}>\n  DocumentRoot /app/public\n  <Directory /app/public>\n    AllowOverride All\n    Require all granted\n  </Directory>\n</VirtualHost>\n' > /etc/apache2/sites-available/000-default.conf
 
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 WORKDIR /app
 COPY . /app
 

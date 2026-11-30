@@ -176,5 +176,11 @@ class InvoiceController extends Controller
             'paid_at' => now(),
         ]);
         return redirect("/invoices/{$id}");
+    }    
+    
+    public function showView($id)
+    {
+        $invoice = Invoice::with('items')->findOrFail($id);
+        return view('invoices.show', ['invoice' => $invoice]);
     }
 }

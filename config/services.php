@@ -10,7 +10,7 @@ return [
 'token'                => env('CAYAN_API_TOKEN'),       
  'email'                => env('CAYAN_API_EMAIL'),
         'password'             => env('CAYAN_API_PASSWORD'),
-        'invoiceable_statuses' => explode(',', env('CAYAN_INVOICEABLE_STATUSES', 'accepted,approved')),
+        'invoiceable_statuses' => explode(',', env('CAYAN_INVOICEABLE_STATUSES', 'accepted,approved,paid')),
     ],
     /*
     |--------------------------------------------------------------------------

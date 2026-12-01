@@ -170,15 +170,44 @@ class InvoiceController extends Controller
             'syncing'  => $syncing,
         ]);
     }
-        public function markPaid($id)
+         public function markPaid($id)
     {
         $invoice = Invoice::findOrFail($id);
+
+        if ($invoice->status === 'paid') {
+            return redirect("/invoices/{$id}");
+        }
+        if ($invoice->status === 'void') {
+            return redirect("/invoices/{$id}")->with('error', 'A voided invoice cannot be marked as paid.');
+        }
+
+        $baseUrl = rtrim(config('services.cayan.base_url'), '/');
+        $token   = config('services.cayan.token');
+
+        // Update the quote in cayan-l first. If that fails, the invoice stays unchanged.
+        try {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->timeout(90)
+                ->put("{$baseUrl}/api/quotes/{$invoice->cayan_quote_id}", ['status' => 'paid']);
+        } catch (ConnectionException $e) {
+            return redirect("/invoices/{$id}")->with('error', 'Could not reach cayan-l. Nothing was changed. Please try again.');
+        }
+
+        if (! $response->successful()) {
+            $why = $response->status() === 422
+                ? 'That quote is already paid in cayan-l, so it cannot be changed. The next sync will mark this invoice as paid.'
+                : 'cayan-l refused the update (HTTP ' . $response->status() . '). Nothing was changed.';
+            return redirect("/invoices/{$id}")->with('error', $why);
+        }
+
         $invoice->update([
             'status'  => 'paid',
             'paid_at' => now(),
         ]);
+
         return redirect("/invoices/{$id}");
-    }    
+    }  
     
     public function showView($id)
     {

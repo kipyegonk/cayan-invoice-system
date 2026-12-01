@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('content')
+@if(session('error'))
+<div class="card" style="color:#b42318;border-left:4px solid #b42318;">{{ session('error') }}</div>
+@endif
 @php
     $q = $invoice->quote_snapshot ?? [];
 @endphp

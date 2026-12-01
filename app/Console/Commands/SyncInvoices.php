@@ -65,7 +65,8 @@ class SyncInvoices extends Command
 
                 DB::transaction(function () use ($existingInvoice, $quote, $wasVoid) {
                     $existingInvoice->update([
-                        'status'         => $wasVoid ? 'unpaid' : $existingInvoice->status,
+                                                'status'         => ($quote['status'] ?? null) === 'paid' ? 'paid' : ($wasVoid ? 'unpaid' : $existingInvoice->status),
+                        'paid_at'        => ($quote['status'] ?? null) === 'paid' ? ($existingInvoice->paid_at ?? now()) : $existingInvoice->paid_at,
                         'quote_snapshot' => $quote,
                         'verified_at'    => now(),
                         'client_name'    => $quote['client_name'] ?? $existingInvoice->client_name,

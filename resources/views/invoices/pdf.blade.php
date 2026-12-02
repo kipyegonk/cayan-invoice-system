@@ -89,6 +89,31 @@
         <tr class="grand"><td>TOTAL VAT INC.</td><td class="right">{{ number_format($invoice->total, 2) }}</td></tr>
     </table>
 
+        @php
+        $isPaid  = $invoice->status === 'paid';
+        $paidAmt = ($isPaid && $invoice->payments->isEmpty()) ? $invoice->total : $invoice->amount_paid;
+        $balance = $isPaid ? 0 : $invoice->balance;
+    @endphp
+    @if($invoice->payments->isNotEmpty())
+    <table class="items" style="margin-top:20px;">
+        <thead><tr><th>Payment date</th><th>Method</th><th>Reference</th><th class="right">Amount</th></tr></thead>
+        <tbody>
+        @foreach($invoice->payments as $payment)
+            <tr>
+                <td>{{ $payment->paid_on->format('d/m/Y') }}</td>
+                <td>{{ strtoupper($payment->method) }}</td>
+                <td>{{ $payment->reference }}</td>
+                <td class="right">{{ number_format($payment->amount, 2) }}</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    @endif
+    <table class="totals">
+        <tr><td>PAID</td><td class="right">{{ number_format($paidAmt, 2) }}</td></tr>
+        <tr class="grand"><td>BALANCE DUE</td><td class="right">{{ number_format($balance, 2) }}</td></tr>
+    </table>
+
     <div class="terms">
         <strong>Terms and Conditions</strong>
         <ul>

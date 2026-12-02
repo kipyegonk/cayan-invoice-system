@@ -17,6 +17,7 @@
     <select name="status" style="padding:8px;border:1px solid #ccc;border-radius:6px;">
         <option value="">All statuses</option>
         <option value="unpaid" @selected($status === 'unpaid')>Unpaid</option>
+        <option value="partial" @selected($status === 'partial')>Partial</option>
         <option value="paid" @selected($status === 'paid')>Paid</option>
     </select>
     <button type="submit" class="btn" style="border:none;cursor:pointer;">Search</button>

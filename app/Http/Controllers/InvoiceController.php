@@ -148,18 +148,22 @@ class InvoiceController extends Controller
             });
         }
 
-        if (in_array($status, ['paid', 'unpaid'], true)) {
+        if (in_array($status, ['paid', 'partial', 'unpaid'], true)) {
             $query->where('status', $status);
         }
 
         $invoices = $query->orderBy('id', 'desc')->get();
         $voided   = Invoice::where('status', 'void')->orderBy('id', 'desc')->get();
 
+        $open = Invoice::whereIn('status', ['unpaid', 'partial'])->withSum('payments', 'amount')->get();
+        $done = Invoice::where('status', 'paid')->withSum('payments', 'amount')->get();
+
         $summary = [
-            'outstanding' => Invoice::where('status', 'unpaid')->sum('total'),
-            'paid'        => Invoice::where('status', 'paid')->sum('total'),
-            'unpaid_count'=> Invoice::where('status', 'unpaid')->count(),
-            'paid_count'  => Invoice::where('status', 'paid')->count(),
+            'outstanding'  => $open->sum(fn ($i) => (float) $i->total - (float) $i->payments_sum_amount),
+            'paid'         => $open->sum(fn ($i) => (float) $i->payments_sum_amount)
+                            + $done->sum(fn ($i) => $i->payments_sum_amount !== null ? (float) $i->payments_sum_amount : (float) $i->total),
+            'unpaid_count' => $open->count(),
+            'paid_count'   => $done->count(),
         ];
 
         return view('invoices.index', [

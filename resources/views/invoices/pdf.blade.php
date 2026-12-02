@@ -44,7 +44,7 @@ table.terms td { padding: 4px 0; font-size: 10px; vertical-align: top; }
 <div style="position:fixed; bottom:-30px; left:0; right:0; text-align:center; font-size:9px; color:#999;">Page <span class="pn"></span></div>
 
 <table width="100%"><tr>
-    <td width="55%" valign="top"><img src="{{ public_path('images/cayan-logo.jpeg') }}" style="width:150px;"></td>
+    <td width="55%" valign="top"><img src="{{ public_path('images/cayan-logo.jpeg') }}" style="width:190px;"></td>
     <td width="45%" valign="top" style="padding-top:18px; font-size:10px; line-height:1.7;">
         <strong>Phone:</strong> 0737 611 658<br>
         <strong>E-mail:</strong> cayaneventsanddecor@gmail.com<br>

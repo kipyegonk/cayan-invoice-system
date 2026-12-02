@@ -5,6 +5,12 @@ return [
         'user'     => env('BASIC_AUTH_USER'),
         'password' => env('BASIC_AUTH_PASSWORD'),
     ],
+    'brevo' => [
+        'key'          => env('BREVO_API_KEY'),
+        'from_address' => env('MAIL_FROM_ADDRESS'),
+        'from_name'    => env('MAIL_FROM_NAME', 'Cayan Events Ke.'),
+    ],
+
 'cayan' => [
         'base_url'             => env('CAYAN_API_URL', 'https://cayan-api.onrender.com'),
 'token'                => env('CAYAN_API_TOKEN'),       

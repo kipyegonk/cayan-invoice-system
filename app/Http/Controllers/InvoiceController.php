@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\InvoiceMailer;
 use App\Models\Payment;
 use App\Exceptions\QuoteValidationException;
 use App\Models\Invoice;
@@ -288,5 +289,34 @@ class InvoiceController extends Controller
         });
 
         return redirect("/invoices/{$id}");
+    }
+
+    public function sendEmail(Request $request, $id, InvoiceMailer $mailer)
+    {
+        $data = $request->validate([
+            'to'      => ['nullable', 'email', 'max:255'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $invoice = Invoice::with(['items', 'payments'])->findOrFail($id);
+
+        if ($invoice->status === 'void') {
+            return back()->with('error', 'A voided invoice cannot be emailed.');
+        }
+
+        $to = $data['to'] ?? null;
+        if (! $to) {
+            $to = $mailer->clientEmail($invoice);
+            if (! $to) {
+                return back()->with('error', 'No saved email was found for this client (or cayan-l did not answer). Type an address in the box and send again.');
+            }
+        }
+
+        $error = $mailer->send($invoice, $to, $data['message'] ?? null);
+        if ($error) {
+            return back()->withInput()->with('error', $error);
+        }
+
+        return back()->with('success', "Invoice {$invoice->invoice_number} was sent to {$to}.");
     }
 }

@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('content')
+@if(session('success'))
+<div class="card" style="color:#027a48;border-left:4px solid #027a48;">{{ session('success') }}</div>
+@endif
 @if(session('error'))
 <div class="card" style="color:#b42318;border-left:4px solid #b42318;">{{ session('error') }}</div>
 @endif
@@ -149,6 +152,23 @@
         </form>
         @endif
     </div>
+
+        @if($invoice->status !== 'void')
+    <div style="margin-top:30px;">
+        <h3 style="margin-bottom:8px;">Email invoice</h3>
+        <form method="POST" action="/invoices/{{ $invoice->id }}/email"
+              onsubmit="return confirm('Email this invoice with the PDF attached?');"
+              style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+            @csrf
+            <label>To<br><input type="email" name="to" value="{{ old('to') }}" placeholder="blank = client's saved email"
+                style="padding:8px;border:1px solid #ccc;border-radius:6px;width:260px;"></label>
+            <label>Message (optional)<br><input type="text" name="message" maxlength="1000" value="{{ old('message') }}"
+                style="padding:8px;border:1px solid #ccc;border-radius:6px;width:260px;"></label>
+            <button type="submit" class="btn" style="border:none;cursor:pointer;">Send</button>
+        </form>
+        @error('to')<p style="color:#b42318;">{{ $message }}</p>@enderror
+    </div>
+    @endif
 
     <div class="actions">
         <a class="btn" href="/invoices/{{ $invoice->id }}/pdf">Download PDF</a>

@@ -73,7 +73,7 @@ class InvoiceMailer
 
         if (! $r->successful()) {
             Log::warning('Brevo refused an invoice email', ['status' => $r->status(), 'message' => $r->json('message')]);
-            return 'The email service refused the message (HTTP ' . $r->status() . '). Check that the sender is verified in Brevo.';
+            return 'The email service refused the message (HTTP ' . $r->status() . '): ' . ($r->json('message') ?: 'no reason given') . '.';
         }
 
         return null;

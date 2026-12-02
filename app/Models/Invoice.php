@@ -47,4 +47,19 @@ class Invoice extends Model
 
         return 'INV-' . str_pad((string) $n, 4, '0', STR_PAD_LEFT);
     }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class)->orderBy('paid_on')->orderBy('id');
+    }
+
+    public function getAmountPaidAttribute()
+    {
+        return (float) $this->payments()->sum('amount');
+    }
+
+    public function getBalanceAttribute()
+    {
+        return round((float) $this->total - $this->amount_paid, 2);
+    }
 }

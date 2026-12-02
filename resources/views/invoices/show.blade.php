@@ -92,13 +92,68 @@
             </td>
         </tr>
     </table>
+        @php
+        $isPaid  = $invoice->status === 'paid';
+        $paidAmt = ($isPaid && $invoice->payments->isEmpty()) ? $invoice->total : $invoice->amount_paid;
+        $balance = $isPaid ? 0 : $invoice->balance;
+    @endphp
+    <div style="margin-top:30px;">
+        <h3 style="margin-bottom:8px;">Payments</h3>
+        @if($invoice->payments->isEmpty())
+            <p class="muted">{{ $isPaid ? 'Marked as paid before payment records were added.' : 'No payments recorded yet.' }}</p>
+        @else
+        <table class="items">
+            <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead>
+            <tbody>
+            @foreach($invoice->payments as $payment)
+                <tr>
+                    <td>{{ $payment->paid_on->format('d/m/Y') }}</td>
+                    <td>{{ strtoupper($payment->method) }}</td>
+                    <td>{{ $payment->reference }}</td>
+                    <td>{{ number_format($payment->amount, 2) }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+        @endif
+        <table class="totals">
+            <tr><td>Paid</td><td>{{ number_format($paidAmt, 2) }}</td></tr>
+            <tr class="grand"><td>Balance</td><td>{{ number_format($balance, 2) }}</td></tr>
+        </table>
+
+        @if(in_array($invoice->status, ['unpaid', 'partial']))
+        @if($errors->any())
+            <p style="color:#b42318;">{{ $errors->first() }}</p>
+        @endif
+        <form method="POST" action="/invoices/{{ $invoice->id }}/payments"
+              onsubmit="return confirm('Record this payment? Payments cannot be edited or deleted here, and the final payment locks the quote in cayan-l.');"
+              style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:16px;">
+            @csrf
+            <label>Amount<br><input type="number" name="amount" step="0.01" min="0.01" required
+                value="{{ old('amount', number_format($balance, 2, '.', '')) }}"
+                style="padding:8px;border:1px solid #ccc;border-radius:6px;width:130px;"></label>
+            <label>Date<br><input type="date" name="paid_on" required
+                value="{{ old('paid_on', now('Africa/Nairobi')->format('Y-m-d')) }}"
+                style="padding:8px;border:1px solid #ccc;border-radius:6px;"></label>
+            <label>Method<br><select name="method" style="padding:8px;border:1px solid #ccc;border-radius:6px;">
+                <option value="mpesa">M-Pesa</option>
+                <option value="bank">Bank transfer</option>
+                <option value="cash">Cash</option>
+                <option value="cheque">Cheque</option>
+                <option value="other">Other</option>
+            </select></label>
+            <label>Reference<br><input type="text" name="reference" maxlength="100" placeholder="e.g. M-Pesa code"
+                value="{{ old('reference') }}"
+                style="padding:8px;border:1px solid #ccc;border-radius:6px;"></label>
+            <button type="submit" class="btn" style="background:#027a48;border:none;cursor:pointer;">Record payment</button>
+        </form>
+        @endif
+    </div>
+
     <div class="actions">
         <a class="btn" href="/invoices/{{ $invoice->id }}/pdf">Download PDF</a>
         @if($invoice->status === 'unpaid')
-        <form method="POST" action="/invoices/{{ $invoice->id }}/mark-paid" style="display:inline;">
-            @csrf
-            <button type="submit" class="btn" style="background:#027a48;border:none;cursor:pointer;">Mark as Paid</button>
-        </form>
+        
         @endif
         <a class="btn secondary" href="/invoices">Back to list</a>
     </div>

@@ -25,6 +25,7 @@ table.items td{border:1px solid #ccc}
 .totals{border:1px solid #999;border-collapse:collapse}
 .totals td{border:1px solid #999}
 .totals .grand{background:#f3f3f3}
+.status.partial{background:#fef3c7;color:#92400e}
 </style>
 </head>
 <body>

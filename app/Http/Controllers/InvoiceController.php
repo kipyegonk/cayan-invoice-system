@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Payment;
 use App\Exceptions\QuoteValidationException;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
@@ -213,5 +214,75 @@ class InvoiceController extends Controller
     {
         $invoice = Invoice::with('items')->findOrFail($id);
         return view('invoices.show', ['invoice' => $invoice]);
+    }
+
+    public function recordPayment(Request $request, $id)
+    {
+        $data = $request->validate([
+            'amount'    => ['required', 'numeric', 'gt:0'],
+            'paid_on'   => ['required', 'date', 'before_or_equal:tomorrow'],
+            'method'    => ['required', 'in:mpesa,bank,cash,cheque,other'],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note'      => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $invoice = Invoice::findOrFail($id);
+
+        if ($invoice->status === 'void') {
+            return back()->with('error', 'A voided invoice cannot take payments.');
+        }
+        if ($invoice->status === 'paid') {
+            return back()->with('error', 'This invoice is already fully paid.');
+        }
+
+        $amountCents  = (int) round($data['amount'] * 100);
+        $balanceCents = (int) round($invoice->balance * 100);
+
+        if ($amountCents > $balanceCents) {
+            return back()->withInput()->with('error',
+                'That is more than the balance of ' . number_format($balanceCents / 100, 2) . '.');
+        }
+
+        $settles = $amountCents === $balanceCents;
+
+        // The final payment closes the quote in cayan-l first. If that fails, nothing is recorded.
+        if ($settles) {
+            $baseUrl = rtrim(config('services.cayan.base_url'), '/');
+            try {
+                $response = Http::withToken(config('services.cayan.token'))
+                    ->acceptJson()
+                    ->timeout(90)
+                    ->put("{$baseUrl}/api/quotes/{$invoice->cayan_quote_id}", ['status' => 'paid']);
+            } catch (ConnectionException $e) {
+                return back()->withInput()->with('error',
+                    'Could not reach cayan-l. No payment was recorded. Please try again.');
+            }
+
+            // 422 with "paid" means the quote is already frozen as paid, which is fine.
+            $alreadyPaid = $response->status() === 422
+                && str_contains((string) $response->json('message'), 'paid');
+
+            if (! $response->successful() && ! $alreadyPaid) {
+                return back()->withInput()->with('error',
+                    'cayan-l refused the update (HTTP ' . $response->status() . '). No payment was recorded.');
+            }
+        }
+
+        DB::transaction(function () use ($invoice, $data, $settles) {
+            Payment::create([
+                'invoice_id' => $invoice->id,
+                'amount'     => $data['amount'],
+                'paid_on'    => $data['paid_on'],
+                'method'     => $data['method'],
+                'reference'  => $data['reference'] ?? null,
+                'note'       => $data['note'] ?? null,
+            ]);
+
+            $invoice->update($settles
+                ? ['status' => 'paid', 'paid_at' => now()]
+                : ['status' => 'partial']);
+        });
+
+        return redirect("/invoices/{$id}");
     }
 }

@@ -10,4 +10,5 @@ Route::middleware('basic')->group(function () {
     Route::get('/invoices/{id}', [InvoiceController::class, 'showView']);
     Route::get('/invoices/{id}/pdf', [InvoiceController::class, 'pdf']);
     Route::post('/invoices/{id}/mark-paid', [InvoiceController::class, 'markPaid']);
+    Route::post('/invoices/{id}/payments', [InvoiceController::class, 'recordPayment']);
 });

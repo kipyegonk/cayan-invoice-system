@@ -62,4 +62,20 @@ class Invoice extends Model
     {
         return round((float) $this->total - $this->amount_paid, 2);
     }
+
+    public function events()
+    {
+        return $this->hasMany(InvoiceEvent::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    /** Record something that happened to this invoice. $actor is "sync" or the login name. */
+    public function logEvent(string $type, string $description, ?string $actor = null, array $meta = []): void
+    {
+        $this->events()->create([
+            'type'        => $type,
+            'description' => $description,
+            'actor'       => $actor,
+            'meta'        => $meta ?: null,
+        ]);
+    }
 }

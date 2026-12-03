@@ -71,11 +71,56 @@ class Invoice extends Model
     /** Record something that happened to this invoice. $actor is "sync" or the login name. */
     public function logEvent(string $type, string $description, ?string $actor = null, array $meta = []): void
     {
-        $this->events()->create([
-            'type'        => $type,
-            'description' => $description,
-            'actor'       => $actor,
-            'meta'        => $meta ?: null,
-        ]);
+        // An audit-log failure must never break the action being logged.
+        try {
+            $this->events()->create([
+                'type'        => $type,
+                'description' => $description,
+                'actor'       => $actor,
+                'meta'        => $meta ?: null,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Could not write invoice event: ' . $e->getMessage());
+        }
+    }
+
+    public static ?string $actorOverride = null;
+
+    protected static function actor(): string
+    {
+        if (static::$actorOverride) {
+            return static::$actorOverride;
+        }
+        return app()->runningInConsole() ? 'system' : (request()->getUser() ?: 'web');
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (Invoice $inv) {
+            $inv->logEvent('created', 'Invoice created from quote ' . ($inv->quote_number ?: '#' . $inv->cayan_quote_id), static::actor());
+        });
+
+        static::updated(function (Invoice $inv) {
+            $actor = static::actor();
+
+            if ($inv->wasChanged('status')) {
+                $from = $inv->getOriginal('status');
+                if ($inv->status === 'void') {
+                    $inv->logEvent('voided', 'Voided: quote ' . $inv->quote_number . ' is no longer invoiceable in cayan-l', $actor);
+                } elseif ($from === 'void') {
+                    $inv->logEvent('reinstated', 'Reinstated: quote ' . $inv->quote_number . ' is invoiceable again', $actor);
+                } elseif ($inv->status === 'paid') {
+                    $inv->logEvent('paid', 'Invoice fully paid' . ($actor === 'sync' ? ' (quote was marked paid in cayan-l)' : ''), $actor);
+                }
+                return;
+            }
+
+            if ($inv->wasChanged('total')) {
+                $inv->logEvent('updated', 'Updated from quote ' . $inv->quote_number . ': total changed from '
+                    . number_format((float) $inv->getOriginal('total'), 2) . ' to ' . number_format((float) $inv->total, 2), $actor);
+            } elseif ($inv->wasChanged('quote_snapshot')) {
+                $inv->logEvent('updated', 'Quote ' . $inv->quote_number . ' was edited in cayan-l; invoice refreshed', $actor);
+            }
+        });
     }
 }

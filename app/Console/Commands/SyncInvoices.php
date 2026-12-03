@@ -18,6 +18,8 @@ class SyncInvoices extends Command
 
     public function handle(CayanQuoteService $cayan)
     {
+        Invoice::$actorOverride = 'sync';
+
         $baseUrl = rtrim(config('services.cayan.base_url'), '/');
         $token = config('services.cayan.token');
 

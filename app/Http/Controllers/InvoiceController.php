@@ -283,6 +283,10 @@ class InvoiceController extends Controller
                 'note'       => $data['note'] ?? null,
             ]);
 
+            $invoice->logEvent('payment',
+                'Payment of ' . number_format($data['amount'], 2) . ' recorded (' . strtoupper($data['method'])
+                . (! empty($data['reference']) ? ', ref ' . $data['reference'] : '') . ')',
+                request()->getUser());
             $invoice->update($settles
                 ? ['status' => 'paid', 'paid_at' => now()]
                 : ['status' => 'partial']);
@@ -317,6 +321,7 @@ class InvoiceController extends Controller
             return back()->withInput()->with('error', $error);
         }
 
+        $invoice->logEvent('emailed', "Emailed to {$to}", $request->getUser());
         return back()->with('success', "Invoice {$invoice->invoice_number} was sent to {$to}.");
     }
 }

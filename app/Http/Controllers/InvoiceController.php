@@ -128,16 +128,17 @@ class InvoiceController extends Controller
 
         public function indexView(Request $request)
     {
-                // Sync with cayan-l after the page is sent, at most once every 5 minutes.
-        // Cache::add only succeeds if the lock isn't already held, so visits don't pile up.
-        $syncing = Cache::add('invoice_sync_lock', now()->toDateTimeString(), 300);
+        // Sync with cayan-l after the page is sent, at most once every 5 minutes.
+        $syncing = \Illuminate\Support\Facades\Cache::add('invoice_sync_lock', now()->toDateTimeString(), 300);
         if ($syncing) {
             dispatch(function () {
-                Artisan::call('invoices:sync');
+                \Illuminate\Support\Facades\Artisan::call('invoices:sync');
             })->afterResponse();
         }
+
         $search = trim($request->query('q', ''));
         $status = $request->query('status', '');
+        $today  = now('Africa/Nairobi')->toDateString();
 
         $query = Invoice::where('status', '!=', 'void');
 
@@ -151,6 +152,8 @@ class InvoiceController extends Controller
 
         if (in_array($status, ['paid', 'partial', 'unpaid'], true)) {
             $query->where('status', $status);
+        } elseif ($status === 'overdue') {
+            $query->whereIn('status', ['unpaid', 'partial'])->whereDate('due_date', '<', $today);
         }
 
         $invoices = $query->orderBy('id', 'desc')->get();
@@ -158,13 +161,16 @@ class InvoiceController extends Controller
 
         $open = Invoice::whereIn('status', ['unpaid', 'partial'])->withSum('payments', 'amount')->get();
         $done = Invoice::where('status', 'paid')->withSum('payments', 'amount')->get();
+        $overdue = $open->filter(fn ($i) => $i->due_date && $i->due_date->toDateString() < $today);
 
         $summary = [
-            'outstanding'  => $open->sum(fn ($i) => (float) $i->total - (float) $i->payments_sum_amount),
-            'paid'         => $open->sum(fn ($i) => (float) $i->payments_sum_amount)
-                            + $done->sum(fn ($i) => $i->payments_sum_amount !== null ? (float) $i->payments_sum_amount : (float) $i->total),
-            'unpaid_count' => $open->count(),
-            'paid_count'   => $done->count(),
+            'outstanding'    => $open->sum(fn ($i) => (float) $i->total - (float) $i->payments_sum_amount),
+            'paid'           => $open->sum(fn ($i) => (float) $i->payments_sum_amount)
+                              + $done->sum(fn ($i) => $i->payments_sum_amount !== null ? (float) $i->payments_sum_amount : (float) $i->total),
+            'unpaid_count'   => $open->count(),
+            'paid_count'     => $done->count(),
+            'overdue_count'  => $overdue->count(),
+            'overdue_amount' => $overdue->sum(fn ($i) => (float) $i->total - (float) $i->payments_sum_amount),
         ];
 
         return view('invoices.index', [

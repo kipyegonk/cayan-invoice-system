@@ -63,6 +63,7 @@ table.terms td { padding: 4px 0; font-size: 10px; vertical-align: top; }
     <tr><td><strong>Venue:</strong> {{ $q['venue'] ?? '' }}</td></tr>
     <tr><td><strong>No of Guests:</strong> {{ $q['no_of_guests'] ?? '' }}</td></tr>
     <tr><td><strong>Date:</strong> {{ $invDate }}</td></tr>
+    <tr><td><strong>Due Date:</strong> {{ $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '' }}</td></tr>
     <tr><td><strong>Contact Person:</strong> {{ $q['contact_person'] ?? '' }}</td></tr>
     <tr><td><strong>Status:</strong> {{ strtoupper($invoice->status) }}@if($isPaid && $invoice->paid_at) | Paid on {{ $invoice->paid_at->timezone('Africa/Nairobi')->format('d/m/Y') }}@endif</td></tr>
 </table>

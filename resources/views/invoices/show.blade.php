@@ -48,6 +48,7 @@
         <tr><td><strong>Venue:</strong> {{ $q['venue'] ?? '' }}</td></tr>
         <tr><td><strong>No of Guests:</strong> {{ $q['no_of_guests'] ?? '' }}</td></tr>
         <tr><td><strong>Date:</strong> {{ $invDate }}</td></tr>
+        <tr><td><strong>Due Date:</strong> {{ $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '-' }}@if($invoice->is_overdue) <span class="status overdue">OVERDUE</span>@endif</td></tr>
         <tr><td><strong>Contact Person:</strong> {{ $q['contact_person'] ?? '' }}</td></tr>
         <tr><td><strong>Status:</strong> <span class="status {{ $invoice->status }}">{{ strtoupper($invoice->status) }}</span>@if($isPaid && $invoice->paid_at) <span class="muted">Paid on {{ $invoice->paid_at->timezone('Africa/Nairobi')->format('d/m/Y') }}</span>@endif</td></tr>
     </table>
@@ -131,6 +132,17 @@
         </select></label>
         <label>Reference<br><input type="text" name="reference" maxlength="100" placeholder="e.g. M-Pesa code" value="{{ old('reference') }}"></label>
         <button type="submit" class="btn">Record payment</button>
+    </form>
+</div>
+@endif
+
+@if(in_array($invoice->status, ['unpaid', 'partial']))
+<div class="card noprint">
+    <h3>Due date</h3>
+    <form method="POST" action="/invoices/{{ $invoice->id }}/due-date" class="row">
+        @csrf
+        <label>Due date<br><input type="date" name="due_date" required value="{{ old('due_date', optional($invoice->due_date)->format('Y-m-d')) }}"></label>
+        <button type="submit" class="btn">Save</button>
     </form>
 </div>
 @endif

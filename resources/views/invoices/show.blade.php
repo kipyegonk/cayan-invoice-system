@@ -170,6 +170,26 @@
     </div>
     @endif
 
+        <div style="margin-top:30px;">
+        <h3 style="margin-bottom:8px;">History</h3>
+        @if($invoice->events->isEmpty())
+            <p class="muted">No history recorded yet.</p>
+        @else
+        <table class="items">
+            <thead><tr><th width="22%">When</th><th>What happened</th><th width="18%">By</th></tr></thead>
+            <tbody>
+            @foreach($invoice->events as $event)
+                <tr>
+                    <td>{{ $event->created_at->timezone('Africa/Nairobi')->format('d/m/Y H:i') }}</td>
+                    <td>{{ $event->description }}</td>
+                    <td class="muted">{{ $event->actor === 'sync' ? 'Automatic sync' : ($event->actor === 'system' ? 'System' : $event->actor) }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+        @endif
+    </div>
+
     <div class="actions">
         <a class="btn" href="/invoices/{{ $invoice->id }}/pdf">Download PDF</a>
         @if($invoice->status === 'unpaid')

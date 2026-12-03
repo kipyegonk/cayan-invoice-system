@@ -217,7 +217,7 @@ class InvoiceController extends Controller
     
     public function showView($id)
     {
-        $invoice = Invoice::with(['items', 'payments'])->findOrFail($id);
+        $invoice = Invoice::with(['items', 'payments', 'events'])->findOrFail($id);
         return view('invoices.show', ['invoice' => $invoice]);
     }
 

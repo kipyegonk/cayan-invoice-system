@@ -11,4 +11,5 @@ Route::middleware('basic')->group(function () {
     Route::get('/invoices/{id}/pdf', [InvoiceController::class, 'pdf']);
     Route::post('/invoices/{id}/payments', [InvoiceController::class, 'recordPayment']);
     Route::post('/invoices/{id}/email', [InvoiceController::class, 'sendEmail']);
+    Route::post('/invoices/{id}/due-date', [InvoiceController::class, 'setDueDate']);
 });

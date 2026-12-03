@@ -324,4 +324,22 @@ class InvoiceController extends Controller
         $invoice->logEvent('emailed', "Emailed to {$to}", $request->getUser());
         return back()->with('success', "Invoice {$invoice->invoice_number} was sent to {$to}.");
     }
+
+    public function setDueDate(Request $request, $id)
+    {
+        $data = $request->validate(['due_date' => ['required', 'date']]);
+
+        $invoice = Invoice::findOrFail($id);
+        if (! in_array($invoice->status, ['unpaid', 'partial'], true)) {
+            return back()->with('error', 'The due date can only be changed on an unpaid invoice.');
+        }
+
+        $old = $invoice->due_date ? $invoice->due_date->format('d/m/Y') : 'none';
+        $invoice->update(['due_date' => $data['due_date']]);
+        $invoice->logEvent('due_date',
+            "Due date changed from {$old} to " . \Carbon\Carbon::parse($data['due_date'])->format('d/m/Y'),
+            $request->getUser());
+
+        return back()->with('success', 'Due date updated.');
+    }
 }

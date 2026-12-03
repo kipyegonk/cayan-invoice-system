@@ -10,6 +10,10 @@ return [
         'from_address' => env('MAIL_FROM_ADDRESS'),
         'from_name'    => env('MAIL_FROM_NAME', 'Cayan Events Ke.'),
     ],
+    'invoices' => [
+        'due_days' => env('INVOICE_DUE_DAYS', 14),
+    ],
+
 
 'cayan' => [
         'base_url'             => env('CAYAN_API_URL', 'https://cayan-api.onrender.com'),

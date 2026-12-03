@@ -17,6 +17,7 @@ class Invoice extends Model
         'total',
         'status',
         'paid_at',
+        'due_date',
         'quote_snapshot', // full JSON of the cayan-l quote at time of verification, for audit
         'verified_at',
     ];
@@ -27,6 +28,7 @@ class Invoice extends Model
         'vat_amount'     => 'float',
         'total'          => 'float',
         'paid_at' => 'datetime',
+        'due_date' => 'date',
         'quote_snapshot' => 'array',
         'verified_at'    => 'datetime',
     ];
@@ -96,6 +98,12 @@ class Invoice extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Invoice $inv) {
+            if (! $inv->due_date) {
+                $inv->due_date = now('Africa/Nairobi')->addDays((int) config('services.invoices.due_days', 14))->toDateString();
+            }
+        });
+
         static::created(function (Invoice $inv) {
             $inv->logEvent('created', 'Invoice created from quote ' . ($inv->quote_number ?: '#' . $inv->cayan_quote_id), static::actor());
         });
@@ -122,5 +130,12 @@ class Invoice extends Model
                 $inv->logEvent('updated', 'Quote ' . $inv->quote_number . ' was edited in cayan-l; invoice refreshed', $actor);
             }
         });
+    }
+
+    public function getIsOverdueAttribute(): bool
+    {
+        return in_array($this->status, ['unpaid', 'partial'], true)
+            && $this->due_date !== null
+            && $this->due_date->toDateString() < now('Africa/Nairobi')->toDateString();
     }
 }

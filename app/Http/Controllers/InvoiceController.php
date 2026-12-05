@@ -292,7 +292,7 @@ class InvoiceController extends Controller
             $invoice->logEvent('payment',
                 'Payment of ' . number_format($data['amount'], 2) . ' recorded (' . strtoupper($data['method'])
                 . (! empty($data['reference']) ? ', ref ' . $data['reference'] : '') . ')',
-                request()->getUser());
+                session('cayan_user.email'));
             $invoice->update($settles
                 ? ['status' => 'paid', 'paid_at' => now()]
                 : ['status' => 'partial']);
@@ -327,7 +327,7 @@ class InvoiceController extends Controller
             return back()->withInput()->with('error', $error);
         }
 
-        $invoice->logEvent('emailed', "Emailed to {$to}", $request->getUser());
+        $invoice->logEvent('emailed', "Emailed to {$to}", session('cayan_user.email'));
         return back()->with('success', "Invoice {$invoice->invoice_number} was sent to {$to}.");
     }
 
@@ -344,7 +344,7 @@ class InvoiceController extends Controller
         $invoice->update(['due_date' => $data['due_date']]);
         $invoice->logEvent('due_date',
             "Due date changed from {$old} to " . \Carbon\Carbon::parse($data['due_date'])->format('d/m/Y'),
-            $request->getUser());
+            session('cayan_user.email'));
 
         return back()->with('success', 'Due date updated.');
     }

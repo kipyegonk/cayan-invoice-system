@@ -93,7 +93,7 @@ class Invoice extends Model
         if (static::$actorOverride) {
             return static::$actorOverride;
         }
-        return app()->runningInConsole() ? 'system' : (request()->getUser() ?: 'web');
+        return app()->runningInConsole() ? 'system' : (session('cayan_user.email') ?: 'web');
     }
 
     protected static function booted(): void

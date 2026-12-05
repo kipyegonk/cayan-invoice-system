@@ -59,7 +59,16 @@ table.terms td.box{width:22px;color:#444}
 </style>
 </head>
 <body>
-<header><a href="/invoices">CAYAN EVENTS KE. - INVOICES</a></header>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+  <a href="/invoices">CAYAN EVENTS KE. - INVOICES</a>
+  @if(session('cayan_user'))
+  <form method="POST" action="/logout" style="margin:0;display:flex;align-items:center;gap:12px;">
+    @csrf
+    <span style="color:#d0a95e;font-size:13px;">{{ session('cayan_user.name') }}</span>
+    <button type="submit" class="btn secondary" style="padding:5px 12px;font-size:12px;">Sign out</button>
+  </form>
+  @endif
+</header>
 <main>
 @yield('content')
 </main>

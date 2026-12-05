@@ -3,7 +3,7 @@
 use App\Http\Controllers\InvoiceController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('basic')->group(function () {
+Route::middleware('cayan.auth')->group(function () {
     Route::get('quotes/{id}/verify', [InvoiceController::class, 'verifyQuote']);
     Route::get('invoices', [InvoiceController::class, 'index']);
     Route::get('invoices/{id}', [InvoiceController::class, 'show']);
